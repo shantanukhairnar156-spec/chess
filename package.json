@@ -1,0 +1,31 @@
+{
+  "name": "aurelia-chess",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c magenta,cyan \"node --watch server/index.mjs\" \"vite\"",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.mjs",
+    "preview": "node server/index.mjs",
+    "test:multiplayer": "node scripts/test-multiplayer.mjs"
+  },
+  "dependencies": {
+    "@zerowing/liquid-glass": "github:MuhammadaliMS/liquid-glass",
+    "chess.js": "^1.4.0",
+    "express": "^5.3.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.6"
+  }
+}
