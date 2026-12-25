@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import {
+  Bot,
   Check,
   ChevronLeft,
   Copy,
@@ -36,6 +37,7 @@ import {
   pairMoves,
   resultHeadline,
 } from '../game/helpers';
+import { AI_LEVELS, type AiLevel } from '../game/aiLevels';
 import type { Color, OnlineSession, RoomState, SimpleAck, ThemeId, WorldTheme } from '../game/types';
 
 interface OnlineGameProps {
@@ -46,6 +48,7 @@ interface OnlineGameProps {
   soundOn: boolean;
   onToggleSound: () => void;
   onExit: () => void;
+  onSwitchToAI: (level: AiLevel) => void;
 }
 
 interface PromotionDraft {
@@ -61,6 +64,7 @@ export function OnlineGame({
   soundOn,
   onToggleSound,
   onExit,
+  onSwitchToAI,
 }: OnlineGameProps) {
   const play = useSound(soundOn);
   const [room, setRoom] = useState<RoomState | null>(initialState);
@@ -75,6 +79,7 @@ export function OnlineGame({
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [aiLevel, setAiLevel] = useState<AiLevel>(2);
   const lastMoveCount = useRef(initialState?.moves.length ?? 0);
   const previousStatus = useRef(initialState?.status ?? null);
   const movesScrollRef = useRef<HTMLDivElement>(null);
@@ -458,9 +463,38 @@ export function OnlineGame({
                     <Copy size={15} /> Copy code
                   </button>
                 </div>
+                <input
+                  type="text"
+                  className="text-input invite-url-box"
+                  readOnly
+                  value={`${window.location.origin}/?room=${room.roomId}`}
+                  aria-label="Shareable invite link"
+                  onFocus={(e) => e.currentTarget.select()}
+                />
                 <div className="waiting-status">
                   <span className="waiting-wave" aria-hidden="true"><i /><i /><i /></span>
                   Waiting for a challenger
+                </div>
+                <div className="side-divider" />
+                <div className="room-ai-box">
+                  <span className="panel-kicker">No friend online? Play AI</span>
+                  <div className="room-ai-levels" role="group" aria-label="AI difficulty">
+                    {AI_LEVELS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`room-ai-chip ${aiLevel === item.id ? 'is-active' : ''}`}
+                        onClick={() => setAiLevel(item.id)}
+                        aria-pressed={aiLevel === item.id}
+                      >
+                        <strong>{item.name}</strong>
+                        <small>{item.rating}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="btn btn-quiet btn-wide" onClick={() => onSwitchToAI(aiLevel)}>
+                    <Bot size={16} /> Play AI ({AI_LEVELS.find((l) => l.id === aiLevel)?.name})
+                  </button>
                 </div>
                 <div className="side-divider" />
                 <ul className="waiting-points">

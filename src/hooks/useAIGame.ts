@@ -17,7 +17,7 @@ interface EngineReply {
   error?: string;
 }
 
-export function useAIGame(play: (kind: SoundKind) => void) {
+export function useAIGame(play: (kind: SoundKind) => void, initialLevel: AiLevel = 2) {
   const gameRef = useRef(new Chess());
   const playerColorRef = useRef<Color>('w');
   const requestId = useRef(0);
@@ -31,7 +31,7 @@ export function useAIGame(play: (kind: SoundKind) => void) {
   const [targets, setTargets] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
   const [playerColor, setPlayerColor] = useState<Color>('w');
-  const [level, setLevel] = useState<AiLevel>(2);
+  const [level, setLevel] = useState<AiLevel>(initialLevel);
   const [promotion, setPromotion] = useState<PromotionDraft | null>(null);
   const [gameKey, setGameKey] = useState(0);
 

@@ -23,11 +23,12 @@ interface AIGameProps {
   soundOn: boolean;
   onToggleSound: () => void;
   onExit: () => void;
+  initialLevel?: AiLevel;
 }
 
-export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }: AIGameProps) {
+export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit, initialLevel = 2 }: AIGameProps) {
   const play = useSound(soundOn);
-  const game = useAIGame(play);
+  const game = useAIGame(play, initialLevel);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const movesScrollRef = useRef<HTMLDivElement>(null);
 

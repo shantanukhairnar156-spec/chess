@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -15,7 +15,7 @@ import { MiniBoard } from './MiniBoard';
 import { SoundButton } from './SoundButton';
 import { ThemePicker } from './ThemePicker';
 import { GLASS } from '../lib/glass';
-import { AI_LEVELS } from '../game/aiLevels';
+import { AI_LEVELS, type AiLevel } from '../game/aiLevels';
 import { THEMES, type ThemeId, type WorldTheme } from '../game/themes';
 import type { AckResponse, OnlineSession, RoomState } from '../game/types';
 
@@ -25,7 +25,7 @@ interface HomeProps {
   soundOn: boolean;
   onToggleSound: () => void;
   initialCode: string;
-  onPlayAI: () => void;
+  onPlayAI: (level?: AiLevel) => void;
   onCreateRoom: (name: string) => Promise<AckResponse>;
   onJoinRoom: (name: string, code: string) => Promise<AckResponse>;
   onEnterOnline: (session: OnlineSession, state: RoomState) => void;
@@ -59,9 +59,20 @@ export function Home({
     }
   });
   const [code, setCode] = useState(initialCode);
+  const [roomAiLevel, setRoomAiLevel] = useState<AiLevel>(2);
   const [pending, setPending] = useState<'create' | 'join' | null>(null);
   const [error, setError] = useState('');
   const onlineCardRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!initialCode) return;
+    setCode(initialCode);
+    const timer = window.setTimeout(() => {
+      onlineCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('player-name')?.focus({ preventScroll: true });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [initialCode]);
 
   const enterRoom = (session: OnlineSession, state: RoomState) => {
     try {
@@ -178,7 +189,7 @@ export function Home({
               A private chess salon for your browser. Duel a four-level engine locally, or send one code to a friend anywhere and play in real time.
             </p>
             <div className="hero-actions">
-              <button {...GLASS} type="button" className="btn btn-hero glass-pane" onClick={onPlayAI}>
+              <button {...GLASS} type="button" className="btn btn-hero glass-pane" onClick={() => onPlayAI()}>
                 Challenge the engine
                 <ArrowRight size={18} strokeWidth={2} />
               </button>
@@ -254,7 +265,7 @@ export function Home({
                 ))}
               </div>
               <div className="mode-footer">
-                <button type="button" className="btn btn-solid btn-wide" onClick={onPlayAI}>
+                <button type="button" className="btn btn-solid btn-wide" onClick={() => onPlayAI()}>
                   Start a duel
                   <ArrowUpRight size={17} />
                 </button>
@@ -273,6 +284,11 @@ export function Home({
               </p>
 
               <div className="online-form">
+                {initialCode && (
+                  <p className="invite-banner" role="status">
+                    Invited to room <strong>{initialCode}</strong> — enter your name and press <strong>Join</strong>.
+                  </p>
+                )}
                 <label className="field-label" htmlFor="player-name">Your display name <span>optional</span></label>
                 <input
                   id="player-name"
@@ -308,6 +324,34 @@ export function Home({
                   </button>
                 </form>
                 {error && <p className="form-error" role="alert">{error}</p>}
+
+                <div className="form-divider"><span>or play vs AI opponent</span></div>
+
+                <div className="room-ai-box">
+                  <div className="room-ai-levels" role="group" aria-label="AI difficulty">
+                    {AI_LEVELS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`room-ai-chip ${roomAiLevel === item.id ? 'is-active' : ''}`}
+                        onClick={() => setRoomAiLevel(item.id)}
+                        aria-pressed={roomAiLevel === item.id}
+                      >
+                        <strong>{item.name}</strong>
+                        <small>{item.rating}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-quiet btn-wide"
+                    onClick={() => onPlayAI(roomAiLevel)}
+                  >
+                    <Bot size={16} />
+                    Play AI ({AI_LEVELS.find((l) => l.id === roomAiLevel)?.name})
+                  </button>
+                </div>
+
                 <p className="online-security"><ShieldCheck size={14} /> Moves and clocks are checked on the server.</p>
               </div>
             </article>
@@ -391,7 +435,7 @@ export function Home({
               <span className="kicker">Ready when you are</span>
               <h3>The board is set.</h3>
             </div>
-            <button type="button" className="btn btn-solid" onClick={onPlayAI}>
+            <button type="button" className="btn btn-solid" onClick={() => onPlayAI()}>
               Play the engine now
               <ArrowRight size={17} />
             </button>
@@ -404,7 +448,7 @@ export function Home({
             <p>No sign-up. No noise.</p>
           </div>
           <div className="footer-links">
-            <button type="button" className="text-link" onClick={onPlayAI}>Play the engine</button>
+            <button type="button" className="text-link" onClick={() => onPlayAI()}>Play the engine</button>
             <button type="button" className="text-link" onClick={focusRoomCard}>Open a private room</button>
           </div>
         </footer>

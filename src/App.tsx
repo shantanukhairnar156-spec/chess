@@ -3,6 +3,7 @@ import { AIGame } from './components/AIGame';
 import { Home } from './components/Home';
 import { OnlineGame } from './components/OnlineGame';
 import { getTheme, type ThemeId } from './game/themes';
+import type { AiLevel } from './game/aiLevels';
 import { emitAck, socket } from './lib/socket';
 import { playSound, primeAudio } from './lib/sound';
 import type { AckResponse, OnlineSession, RoomState } from './game/types';
@@ -45,10 +46,6 @@ export default function App() {
   const [themeId, setThemeId] = useState<ThemeId>(readTheme);
   const [soundOn, setSoundOn] = useState<boolean>(readSound);
   const [session, setSession] = useState<OnlineSession | null>(readSession);
-  const [view, setView] = useState<View>(() => (readSession() ? 'online' : 'home'));
-  const [initialRoom, setInitialRoom] = useState<RoomState | null>(null);
-
-  const theme = useMemo(() => getTheme(themeId), [themeId]);
   const initialInviteCode = useMemo(() => {
     try {
       return (new URLSearchParams(window.location.search).get('room') ?? '')
@@ -59,6 +56,11 @@ export default function App() {
       return '';
     }
   }, []);
+  const [aiLevel, setAiLevel] = useState<AiLevel>(2);
+  const [view, setView] = useState<View>(() => (initialInviteCode ? 'home' : readSession() ? 'online' : 'home'));
+  const [initialRoom, setInitialRoom] = useState<RoomState | null>(null);
+
+  const theme = useMemo(() => getTheme(themeId), [themeId]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme.id;
@@ -140,6 +142,20 @@ export default function App() {
     setView('home');
   }, []);
 
+  const playAI = useCallback((level?: AiLevel) => {
+    if (level) setAiLevel(level);
+    setView('ai');
+  }, []);
+
+  const switchToAI = useCallback(
+    (level: AiLevel) => {
+      exitOnline();
+      setAiLevel(level);
+      setView('ai');
+    },
+    [exitOnline],
+  );
+
   if (view === 'ai') {
     return (
       <AIGame
@@ -148,6 +164,7 @@ export default function App() {
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onExit={() => setView('home')}
+        initialLevel={aiLevel}
       />
     );
   }
@@ -163,6 +180,7 @@ export default function App() {
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onExit={exitOnline}
+        onSwitchToAI={switchToAI}
       />
     );
   }
@@ -174,7 +192,7 @@ export default function App() {
       soundOn={soundOn}
       onToggleSound={toggleSound}
       initialCode={initialInviteCode}
-      onPlayAI={() => setView('ai')}
+      onPlayAI={playAI}
       onCreateRoom={createRoom}
       onJoinRoom={joinRoom}
       onEnterOnline={enterOnline}
