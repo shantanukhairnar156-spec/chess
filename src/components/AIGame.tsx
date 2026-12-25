@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, RotateCcw, Sparkles } from 'lucide-react';
+import { RotateCcw, ChevronLeft } from 'lucide-react';
 import { useAIGame } from '../hooks/useAIGame';
 import { useSound } from '../hooks/useSound';
 import { AI_LEVELS, getLevelInfo, type AiLevel } from '../game/aiLevels';
@@ -29,7 +29,7 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
   const play = useSound(soundOn);
   const game = useAIGame(play);
   const [overlayOpen, setOverlayOpen] = useState(false);
-  const movesEndRef = useRef<HTMLDivElement>(null);
+  const movesScrollRef = useRef<HTMLDivElement>(null);
 
   const { status, result, playerColor, level, material, moves, thinking, checkSquare, fen, turn, lastMove, selected, targets, promotion } = game;
   const levelInfo = getLevelInfo(level);
@@ -43,7 +43,8 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
   }, [status]);
 
   useEffect(() => {
-    movesEndRef.current?.scrollIntoView({ block: 'nearest' });
+    const el = movesScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [moves.length]);
 
   const startFresh = useCallback(
@@ -83,8 +84,8 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
   const balanceLabel = material.diff === 0 ? 'Level' : `${material.diff > 0 ? 'White' : 'Black'} +${Math.abs(material.diff)}`;
 
   return (
-    <div className="game-page">
-      <GlassScene className="game-hero" backdrop="aurora" colors={theme.aurora} dim={0.55}>
+    <GlassScene className="game-scene" backdrop="aurora" colors={theme.aurora} dim={0.26}>
+      <div className="game-page">
         <header {...GLASS} className="game-nav glass-pane">
           <button type="button" className="icon-button nav-back" onClick={onExit} aria-label="Back to lobby">
             <ChevronLeft size={20} />
@@ -100,9 +101,8 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
             <SoundButton enabled={soundOn} onToggle={onToggleSound} />
           </div>
         </header>
-      </GlassScene>
 
-      <main className="game-layout">
+        <main className="game-layout">
         <section className="board-column" aria-label="Chess board">
           <div className="board-area">
             <PlayerBar
@@ -142,7 +142,7 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
         </section>
 
         <aside className="side-panel">
-          <section className={`panel status-panel ${status === 'finished' ? 'is-finished' : ''}`}>
+          <section {...GLASS} className={`panel glass-pane status-panel ${status === 'finished' ? 'is-finished' : ''}`}>
             <div className="status-head">
               <span className={`status-orb ${status === 'finished' ? 'is-finished' : thinking ? 'is-thinking' : checked ? 'is-check' : 'is-live'}`}>
                 <span />
@@ -174,13 +174,13 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
             )}
           </section>
 
-          <section className="panel engine-panel">
+          <section {...GLASS} className="panel glass-pane engine-panel">
             <div className="panel-heading">
               <div>
                 <span className="panel-kicker">Opponent</span>
                 <h3>Engine strength</h3>
               </div>
-              <span className="engine-badge"><Sparkles size={13} /> Local AI</span>
+              <span className="engine-badge">Local AI</span>
             </div>
             <div className="level-grid" role="group" aria-label="Engine strength">
               {AI_LEVELS.map((item) => (
@@ -234,7 +234,7 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
             <p className="side-hint">Switching sides starts a fresh game. As Black, the engine opens.</p>
           </section>
 
-          <section className="panel moves-panel">
+          <section {...GLASS} className="panel glass-pane moves-panel">
             <div className="panel-heading">
               <div>
                 <span className="panel-kicker">Notation</span>
@@ -242,7 +242,7 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
               </div>
               <span className="move-count">{moves.length} {moves.length === 1 ? 'move' : 'moves'}</span>
             </div>
-            <div className="moves-scroll">
+            <div className="moves-scroll" ref={movesScrollRef}>
               {pairs.length === 0 ? (
                 <div className="moves-empty">
                   <span className="moves-empty-glyph" aria-hidden="true">{'\u265F'}</span>
@@ -261,7 +261,6 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
                   </tbody>
                 </table>
               )}
-              <div ref={movesEndRef} />
             </div>
           </section>
         </aside>
@@ -280,7 +279,8 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit }:
           onReview={() => setOverlayOpen(false)}
         />
       )}
-    </div>
+      </div>
+    </GlassScene>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Crown, Handshake } from 'lucide-react';
 import type { Color, GameResult } from '../game/types';
 import { resultHeadline } from '../game/helpers';
@@ -17,8 +17,6 @@ interface ResultOverlayProps {
   exitLabel?: string;
 }
 
-const CONFETTI_COLORS = ['#ffd27a', '#ff7a9c', '#9c8bff', '#6fe8d4', '#fff5e1'];
-
 export function ResultOverlay({
   open,
   result,
@@ -32,41 +30,9 @@ export function ResultOverlay({
   exitLabel = 'Back to lobby',
 }: ResultOverlayProps) {
   const headline = resultHeadline(result, perspective);
-  const confetti = useMemo(
-    () =>
-      Array.from({ length: 26 }, (_, index) => ({
-        left: 4 + ((index * 37) % 92),
-        delay: (index % 9) * 0.09,
-        duration: 2.3 + (index % 6) * 0.28,
-        color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
-        rotate: (index * 53) % 180,
-        width: 5 + (index % 4) * 2,
-      })),
-    [],
-  );
 
   return (
     <Modal open={open} onClose={onReview} className={`result-modal tone-${headline.tone}`} labelledBy="result-title">
-      {headline.tone === 'win' && (
-        <div className="confetti" aria-hidden="true">
-          {confetti.map((item, index) => (
-            <span
-              key={index}
-              className="confetti-piece"
-              style={
-                {
-                  left: `${item.left}%`,
-                  animationDelay: `${item.delay}s`,
-                  animationDuration: `${item.duration}s`,
-                  background: item.color,
-                  transform: `rotate(${item.rotate}deg)`,
-                  width: `${item.width}px`,
-                } as CSSProperties
-              }
-            />
-          ))}
-        </div>
-      )}
       <div className="result-crest" aria-hidden="true">
         {headline.tone === 'draw' ? <Handshake size={30} strokeWidth={1.4} /> : <Crown size={32} strokeWidth={1.4} />}
       </div>

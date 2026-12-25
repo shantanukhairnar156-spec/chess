@@ -179,7 +179,7 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
           return (
             <span
               key={piece.id}
-              className={`piece piece-${piece.color} piece-${piece.type} ${checkSquare === piece.square ? 'is-checked' : ''}`}
+              className={`piece piece-${piece.color} piece-type-${piece.type} ${checkSquare === piece.square ? 'is-checked' : ''}`}
               style={{ transform: `translate(${displayCol * 100}%, ${displayRow * 100}%)` }}
             >
               <span className="piece-glyph">{GLYPHS[piece.type]}</span>

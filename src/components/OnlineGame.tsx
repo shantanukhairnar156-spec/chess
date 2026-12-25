@@ -77,7 +77,7 @@ export function OnlineGame({
   const [confirmLeave, setConfirmLeave] = useState(false);
   const lastMoveCount = useRef(initialState?.moves.length ?? 0);
   const previousStatus = useRef(initialState?.status ?? null);
-  const movesEndRef = useRef<HTMLDivElement>(null);
+  const movesScrollRef = useRef<HTMLDivElement>(null);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -187,7 +187,8 @@ export function OnlineGame({
   }, [room, play]);
 
   useEffect(() => {
-    movesEndRef.current?.scrollIntoView({ block: 'nearest' });
+    const el = movesScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [room?.moves.length]);
 
   const fen = room?.fen ?? START_FEN;
@@ -343,8 +344,8 @@ export function OnlineGame({
   })();
 
   return (
-    <div className="game-page online-page">
-      <GlassScene className="game-hero" backdrop="aurora" colors={theme.aurora} dim={0.55}>
+    <GlassScene className="game-scene" backdrop="aurora" colors={theme.aurora} dim={0.26}>
+      <div className="game-page online-page">
         <header {...GLASS} className="game-nav glass-pane">
           <button type="button" className="icon-button nav-back" onClick={requestExit} aria-label="Leave the table">
             <ChevronLeft size={20} />
@@ -364,11 +365,10 @@ export function OnlineGame({
             <SoundButton enabled={soundOn} onToggle={onToggleSound} />
           </div>
         </header>
-      </GlassScene>
 
-      {!room ? (
-        <main className="connect-screen">
-          <div className="connect-card">
+        {!room ? (
+          <main className="connect-screen">
+            <div {...GLASS} className="connect-card glass-pane">
             {fatal ? (
               <>
                 <span className="connect-icon"><WifiOff size={24} /></span>
@@ -439,7 +439,7 @@ export function OnlineGame({
 
           <aside className="side-panel">
             {waiting ? (
-              <section className="panel waiting-panel">
+              <section {...GLASS} className="panel glass-pane waiting-panel">
                 <span className="panel-kicker">Private table</span>
                 <h2>One code. Anywhere.</h2>
                 <p className="waiting-copy">
@@ -471,7 +471,7 @@ export function OnlineGame({
               </section>
             ) : (
               <>
-                <section className={`panel status-panel ${finished ? 'is-finished' : ''}`}>
+                <section {...GLASS} className={`panel glass-pane status-panel ${finished ? 'is-finished' : ''}`}>
                   <div className="status-head">
                     <span className={`status-orb ${finished ? 'is-finished' : !connected ? 'is-offline' : turn === yourColor ? 'is-live' : 'is-thinking'}`}>
                       <span />
@@ -545,7 +545,7 @@ export function OnlineGame({
                   </div>
                 </section>
 
-                <section className="panel share-panel">
+                <section {...GLASS} className="panel glass-pane share-panel">
                   <div className="panel-heading">
                     <div>
                       <span className="panel-kicker">This table</span>
@@ -564,7 +564,7 @@ export function OnlineGame({
                   <p className="side-hint">This code is private. Once both seats are filled, nobody else can join the table.</p>
                 </section>
 
-                <section className="panel moves-panel">
+                <section {...GLASS} className="panel glass-pane moves-panel">
                   <div className="panel-heading">
                     <div>
                       <span className="panel-kicker">Notation</span>
@@ -572,7 +572,7 @@ export function OnlineGame({
                     </div>
                     <span className="move-count">{room.moves.length} {room.moves.length === 1 ? 'move' : 'moves'}</span>
                   </div>
-                  <div className="moves-scroll">
+                  <div className="moves-scroll" ref={movesScrollRef}>
                     {pairs.length === 0 ? (
                       <div className="moves-empty">
                         <span className="moves-empty-glyph" aria-hidden="true">{'\u265F'}</span>
@@ -591,7 +591,6 @@ export function OnlineGame({
                         </tbody>
                       </table>
                     )}
-                    <div ref={movesEndRef} />
                   </div>
                 </section>
               </>
@@ -668,6 +667,7 @@ export function OnlineGame({
           <button type="button" className="btn btn-quiet" onClick={() => setConfirmLeave(false)}>Stay at the table</button>
         </div>
       </Modal>
-    </div>
+      </div>
+    </GlassScene>
   );
 }

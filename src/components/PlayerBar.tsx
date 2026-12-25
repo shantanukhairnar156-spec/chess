@@ -1,6 +1,7 @@
 import { Bot, UserRound } from 'lucide-react';
 import type { Color } from '../game/types';
 import { GLYPHS, PIECE_NAMES, formatClock, otherColor } from '../game/helpers';
+import { GLASS } from '../lib/glass';
 
 interface PlayerBarProps {
   name: string;
@@ -33,7 +34,7 @@ export function PlayerBar({
   const sortedCaptured = [...captured].sort((a, b) => (PIECE_NAMES[a] > PIECE_NAMES[b] ? 1 : -1));
 
   return (
-    <div className={`player-bar ${active ? 'is-active' : ''} ${waiting ? 'is-waiting' : ''}`}>
+    <div {...GLASS} className={`player-bar glass-pane ${active ? 'is-active' : ''} ${waiting ? 'is-waiting' : ''}`}>
       <span className={`player-avatar is-${color}`} aria-hidden="true">
         {isEngine ? <Bot size={18} strokeWidth={1.8} /> : <UserRound size={17} strokeWidth={1.8} />}
         <span className="presence-dot" />

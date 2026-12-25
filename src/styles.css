@@ -3718,6 +3718,13 @@ p {
     flex-direction: column;
   }
 
+  .code-input {
+    flex: 0 0 48px;
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+  }
+
   .join-button {
     width: 100%;
   }
@@ -3881,6 +3888,486 @@ p {
   .game-layout {
     padding-left: 10px;
     padding-right: 10px;
+  }
+}
+
+/* ==========================================================================
+   Full Liquid Glass system overrides
+   ========================================================================== */
+.hero-scene,
+.modes-scene,
+.worlds-scene,
+.how-scene,
+.game-scene,
+.modal-glass-scene {
+  background: var(--bg);
+}
+
+.modes-scene,
+.worlds-scene,
+.how-scene {
+  position: relative;
+  width: 100%;
+  color: #fff;
+}
+
+.hero-scene::after,
+.modes-scene::before,
+.modes-scene::after,
+.worlds-scene::before,
+.worlds-scene::after,
+.how-scene::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 56px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.modes-scene::before,
+.worlds-scene::before,
+.how-scene::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+}
+
+.hero-scene::after,
+.modes-scene::after,
+.worlds-scene::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--bg), transparent);
+}
+
+.modes-scene .section,
+.worlds-scene .section,
+.how-scene .section,
+.how-scene .site-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.modes-scene .section,
+.worlds-scene .section,
+.how-scene .section {
+  padding-top: 84px;
+  padding-bottom: 84px;
+}
+
+.how-scene .section {
+  padding-bottom: 36px;
+}
+
+.how-scene .site-footer {
+  margin: 0 auto 40px;
+  padding: 26px 30px;
+  width: calc(100% - 64px);
+  max-width: calc(var(--page-max) - 64px);
+  border-radius: 22px;
+  --glass-tint: rgba(8, 10, 26, 0.42);
+  --glass-frost: 0.1;
+  --glass-depth: 0.8;
+  --glass-dome: 0.45;
+  --glass-chroma: 0.005;
+  --glass-pull: 0;
+  --glass-shadow: 0.8;
+}
+
+.game-scene {
+  width: 100%;
+  min-height: 100svh;
+  color: #fff;
+}
+
+.game-page {
+  padding-top: 20px;
+  padding-bottom: 56px;
+}
+
+.game-nav {
+  position: relative;
+  top: 0;
+  margin: 0 auto;
+}
+
+@media (max-width: 780px) {
+  .game-page {
+    padding-top: 12px;
+  }
+
+  .game-nav {
+    top: 0;
+    margin: 0 auto;
+  }
+}
+
+.hero-card-meta {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.72rem;
+  font-weight: 550;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.world-stage::before {
+  display: none;
+}
+
+.hero-scene .hero-board-card.glass-pane,
+.modes-scene .mode-card.glass-pane,
+.worlds-scene .world-preview.glass-pane,
+.worlds-scene .world-option.glass-pane,
+.how-scene .how-step.glass-pane,
+.how-scene .how-cta.glass-pane,
+.how-scene .site-footer.glass-pane,
+.game-scene .player-bar.glass-pane,
+.game-scene .panel.glass-pane,
+.game-scene .connect-card.glass-pane,
+.modal-glass-scene .modal-card.glass-pane {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #fff;
+}
+
+.modes-scene .mode-card.glass-pane {
+  --glass-tint: rgba(8, 10, 28, 0.28);
+  --glass-frost: 0.06;
+  --glass-depth: 0.98;
+  --glass-dome: 0.62;
+  --glass-chroma: 0.009;
+  --glass-pull: 0;
+  --glass-shadow: 0.9;
+}
+
+.worlds-scene .world-preview.glass-pane {
+  --glass-tint: rgba(8, 10, 28, 0.24);
+  --glass-frost: 0.05;
+  --glass-depth: 1;
+  --glass-dome: 0.7;
+  --glass-chroma: 0.009;
+  --glass-pull: 0;
+  --glass-shadow: 0.9;
+}
+
+.worlds-scene .world-option.glass-pane {
+  --glass-tint: rgba(10, 12, 32, 0.28);
+  --glass-frost: 0.06;
+  --glass-depth: 0.86;
+  --glass-dome: 0.56;
+  --glass-chroma: 0.007;
+  --glass-pull: 6;
+  --glass-shadow: 0.82;
+}
+
+.worlds-scene .world-option.glass-pane.is-active {
+  --glass-tint: rgba(18, 22, 52, 0.18);
+  --glass-frost: 0.03;
+  --glass-depth: 1.08;
+  --glass-dome: 0.86;
+  --glass-chroma: 0.012;
+  --glass-shadow: 0.92;
+}
+
+.how-scene .how-step.glass-pane {
+  --glass-tint: rgba(8, 10, 28, 0.3);
+  --glass-frost: 0.06;
+  --glass-depth: 0.88;
+  --glass-dome: 0.54;
+  --glass-chroma: 0.007;
+  --glass-pull: 0;
+  --glass-shadow: 0.85;
+}
+
+.how-scene .how-cta.glass-pane {
+  --glass-tint: rgba(12, 14, 36, 0.24);
+  --glass-frost: 0.05;
+  --glass-depth: 0.98;
+  --glass-dome: 0.66;
+  --glass-chroma: 0.009;
+  --glass-pull: 0;
+  --glass-shadow: 0.9;
+}
+
+.game-scene .player-bar.glass-pane {
+  --glass-tint: rgba(8, 10, 28, 0.3);
+  --glass-frost: 0.06;
+  --glass-depth: 0.86;
+  --glass-dome: 0.54;
+  --glass-chroma: 0.007;
+  --glass-pull: 0;
+  --glass-shadow: 0.84;
+}
+
+.game-scene .player-bar.glass-pane.is-active {
+  --glass-tint: rgba(16, 20, 48, 0.2);
+  --glass-frost: 0.04;
+  --glass-depth: 1;
+  --glass-dome: 0.72;
+  --glass-chroma: 0.01;
+  --glass-shadow: 0.9;
+}
+
+.game-scene .panel.glass-pane,
+.game-scene .connect-card.glass-pane {
+  --glass-tint: rgba(8, 10, 28, 0.32);
+  --glass-frost: 0.07;
+  --glass-depth: 0.92;
+  --glass-dome: 0.56;
+  --glass-chroma: 0.008;
+  --glass-pull: 0;
+  --glass-shadow: 0.9;
+}
+
+.modal-layer {
+  background: rgba(3, 4, 14, 0.64);
+}
+
+.modal-glass-scene {
+  width: min(100%, 500px);
+  min-height: 0;
+  padding: 18px;
+  border-radius: 34px;
+  box-shadow: 0 46px 96px -34px rgba(0, 0, 0, 0.9);
+}
+
+.modal-glass-scene .modal-card.glass-pane {
+  width: 100%;
+  --glass-tint: rgba(8, 10, 28, 0.42);
+  --glass-frost: 0.08;
+  --glass-depth: 1;
+  --glass-dome: 0.64;
+  --glass-chroma: 0.009;
+  --glass-pull: 0;
+  --glass-shadow: 0.9;
+}
+
+.btn-solid {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 12px 26px -14px rgba(0, 0, 0, 0.72);
+}
+
+.btn-solid:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.16));
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 16px 32px -14px rgba(0, 0, 0, 0.8);
+}
+
+.btn-outline {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.text-input {
+  background: rgba(6, 8, 22, 0.42);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.text-input:focus {
+  border-color: rgba(255, 255, 255, 0.48);
+  background: rgba(6, 8, 22, 0.58);
+}
+
+.level-chip,
+.level-option,
+.side-toggle-btn {
+  background: rgba(6, 8, 24, 0.32);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.level-option.is-active,
+.side-toggle-btn.is-active {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 10px 22px -14px rgba(0, 0, 0, 0.85);
+}
+
+/* Optical Liquid Glass language for every inner control & bezel */
+.site-nav .icon-button,
+.game-nav .icon-button,
+.modal-card .icon-button,
+.icon-button {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 8px 18px -10px rgba(0, 0, 0, 0.72);
+  color: #fff;
+  transition: transform 0.2s var(--ease-out), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.site-nav .icon-button:hover,
+.game-nav .icon-button:hover,
+.modal-card .icon-button:hover,
+.icon-button:hover {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.09));
+  border-color: rgba(255, 255, 255, 0.42);
+  transform: translateY(-1px) scale(1.04);
+}
+
+.site-nav .icon-button:active,
+.game-nav .icon-button:active,
+.icon-button:active {
+  transform: scale(0.95);
+}
+
+.theme-picker {
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(8, 10, 26, 0.28));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.theme-dot {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.theme-dot.is-active {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 12px -2px rgba(255, 255, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.btn-quiet {
+  color: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px -14px rgba(0, 0, 0, 0.72);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.07));
+  border-color: rgba(255, 255, 255, 0.36);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  color: #ffc8c2;
+  background: linear-gradient(155deg, rgba(255, 100, 90, 0.22), rgba(140, 22, 26, 0.2));
+  border: 1px solid rgba(255, 130, 120, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 200, 195, 0.25), 0 8px 20px -14px rgba(0, 0, 0, 0.72);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: linear-gradient(155deg, rgba(255, 105, 95, 0.32), rgba(160, 28, 32, 0.28));
+  border-color: rgba(255, 160, 150, 0.56);
+  transform: translateY(-1px);
+}
+
+.room-code-display span {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(10, 12, 34, 0.36));
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 12px 26px -14px rgba(0, 0, 0, 0.85);
+  color: #fff;
+}
+
+.clock,
+.turn-chip,
+.connection-pill,
+.engine-badge,
+.move-count,
+.room-mini-code {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(8, 10, 26, 0.32));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.clock.is-running {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(18, 22, 52, 0.36));
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 24px -14px rgba(0, 0, 0, 0.8);
+}
+
+.board-shell {
+  padding: 10px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(10, 12, 30, 0.34));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 32px 72px -34px rgba(0, 0, 0, 0.95);
+  touch-action: manipulation;
+  overscroll-behavior: contain;
+}
+
+.board,
+.square {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.promotion-option {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(10, 12, 32, 0.32));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+.promotion-option:hover {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24), rgba(16, 20, 48, 0.38));
+  border-color: rgba(255, 255, 255, 0.46);
+}
+
+.moves-scroll {
+  overscroll-behavior: contain;
+}
+
+.toast {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.18), rgba(10, 12, 32, 0.56));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 20px 44px -18px rgba(0, 0, 0, 0.9);
+  color: #fff;
+}
+
+.level-chip,
+.level-option,
+.side-toggle-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.btn-solid,
+.btn-outline,
+.level-option,
+.side-toggle-btn,
+.promotion-option {
+  transition: transform 0.2s var(--ease-out), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-solid:active:not(:disabled),
+.btn-quiet:active:not(:disabled),
+.btn-outline:active:not(:disabled),
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-solid {
+  position: relative;
+}
+
+.board-below {
+  padding-left: 0;
+}
+
+@media (max-width: 720px) {
+  .how-scene .site-footer {
+    width: calc(100% - 32px);
+    padding: 22px;
+  }
+
+  .modes-scene .section,
+  .worlds-scene .section,
+  .how-scene .section {
+    padding-top: 56px;
+    padding-bottom: 56px;
   }
 }
 

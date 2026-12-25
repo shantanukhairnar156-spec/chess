@@ -1,6 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { GlassScene } from './GlassScene';
+import { GLASS } from '../lib/glass';
+import { getTheme } from '../game/themes';
 
 interface ModalProps {
   open: boolean;
@@ -28,6 +31,8 @@ export function Modal({ open, onClose, children, className = '', showClose = fal
 
   if (!open) return null;
 
+  const activeTheme = getTheme(typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined);
+
   return createPortal(
     <div
       className="modal-layer"
@@ -35,14 +40,16 @@ export function Modal({ open, onClose, children, className = '', showClose = fal
         if (event.target === event.currentTarget && onClose) onClose();
       }}
     >
-      <div className={`modal-card ${className}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
-        {showClose && onClose && (
-          <button type="button" className="modal-close icon-button" onClick={onClose} aria-label="Close">
-            <X size={18} />
-          </button>
-        )}
-        {children}
-      </div>
+      <GlassScene className="modal-glass-scene" backdrop="aurora" colors={activeTheme.aurora} dim={0.22}>
+        <div {...GLASS} className={`modal-card glass-pane ${className}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+          {showClose && onClose && (
+            <button type="button" className="modal-close icon-button" onClick={onClose} aria-label="Close">
+              <X size={18} />
+            </button>
+          )}
+          {children}
+        </div>
+      </GlassScene>
     </div>,
     document.body,
   );
