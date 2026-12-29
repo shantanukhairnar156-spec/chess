@@ -93,6 +93,17 @@ export function useAIGame(play: (kind: SoundKind) => void, initialLevel: AiLevel
     setGameKey((key) => key + 1);
   }, []);
 
+  // Persistent worker for instant replies with zero spawn delay.
+  const workerRef = useRef<Worker | null>(null);
+  useEffect(() => {
+    const w = new Worker(new URL('../game/engine.worker.ts', import.meta.url), { type: 'module' });
+    workerRef.current = w;
+    return () => {
+      w.terminate();
+      workerRef.current = null;
+    };
+  }, []);
+
   // The engine moves only when it is the engine's turn.
   useEffect(() => {
     if (status !== 'playing') return;
@@ -103,18 +114,18 @@ export function useAIGame(play: (kind: SoundKind) => void, initialLevel: AiLevel
     }
 
     let cancelled = false;
-    let worker: Worker | null = null;
-    let timer = 0;
     const snapshotFen = game.fen();
     const id = requestId.current + 1;
     requestId.current = id;
     setThinking(true);
 
-    timer = window.setTimeout(() => {
-      worker = new Worker(new URL('../game/engine.worker.ts', import.meta.url), { type: 'module' });
+    const timer = window.setTimeout(() => {
+      const worker = workerRef.current;
+      if (!worker) {
+        setThinking(false);
+        return;
+      }
       worker.onmessage = (event: MessageEvent<EngineReply>) => {
-        worker?.terminate();
-        worker = null;
         if (cancelled || requestId.current !== id) return;
         if (gameRef.current.fen() !== snapshotFen) {
           setThinking(false);
@@ -127,8 +138,6 @@ export function useAIGame(play: (kind: SoundKind) => void, initialLevel: AiLevel
         setThinking(false);
       };
       worker.onerror = () => {
-        worker?.terminate();
-        worker = null;
         if (cancelled || gameRef.current.fen() !== snapshotFen) return;
         const fallback = gameRef.current.moves({ verbose: true });
         if (fallback.length > 0) {
@@ -139,12 +148,11 @@ export function useAIGame(play: (kind: SoundKind) => void, initialLevel: AiLevel
         }
       };
       worker.postMessage({ id, fen: snapshotFen, level });
-    }, 420);
+    }, 90);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      worker?.terminate();
     };
   }, [fen, status, level, gameKey, applyMove]);
 

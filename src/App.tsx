@@ -57,6 +57,8 @@ export default function App() {
     }
   }, []);
   const [aiLevel, setAiLevel] = useState<AiLevel>(2);
+  const [askDifficulty, setAskDifficulty] = useState<boolean>(false);
+  const [inviteError, setInviteError] = useState<string>('');
   const [view, setView] = useState<View>(() => (initialInviteCode ? 'home' : readSession() ? 'online' : 'home'));
   const [initialRoom, setInitialRoom] = useState<RoomState | null>(null);
 
@@ -143,7 +145,12 @@ export default function App() {
   }, []);
 
   const playAI = useCallback((level?: AiLevel) => {
-    if (level) setAiLevel(level);
+    if (level) {
+      setAiLevel(level);
+      setAskDifficulty(false);
+    } else {
+      setAskDifficulty(true);
+    }
     setView('ai');
   }, []);
 
@@ -151,10 +158,34 @@ export default function App() {
     (level: AiLevel) => {
       exitOnline();
       setAiLevel(level);
+      setAskDifficulty(false);
       setView('ai');
     },
     [exitOnline],
   );
+
+  // Auto-join directly when opened via an invite link (?room=CODE).
+  useEffect(() => {
+    if (!initialInviteCode) return;
+    let cancelled = false;
+    let savedName = '';
+    try {
+      savedName = localStorage.getItem('aurelia-name') ?? '';
+    } catch {
+      savedName = '';
+    }
+    void joinRoom(savedName.trim(), initialInviteCode).then((response) => {
+      if (cancelled) return;
+      if (response.ok) {
+        enterOnline({ roomId: response.roomId, token: response.token, name: response.name }, response.state);
+      } else {
+        setInviteError(response.error);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialInviteCode, joinRoom, enterOnline]);
 
   if (view === 'ai') {
     return (
@@ -165,6 +196,7 @@ export default function App() {
         onToggleSound={toggleSound}
         onExit={() => setView('home')}
         initialLevel={aiLevel}
+        askDifficulty={askDifficulty}
       />
     );
   }
@@ -192,6 +224,7 @@ export default function App() {
       soundOn={soundOn}
       onToggleSound={toggleSound}
       initialCode={initialInviteCode}
+      inviteError={inviteError}
       onPlayAI={playAI}
       onCreateRoom={createRoom}
       onJoinRoom={joinRoom}

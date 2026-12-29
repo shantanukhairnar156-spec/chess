@@ -25,6 +25,7 @@ interface HomeProps {
   soundOn: boolean;
   onToggleSound: () => void;
   initialCode: string;
+  inviteError?: string;
   onPlayAI: (level?: AiLevel) => void;
   onCreateRoom: (name: string) => Promise<AckResponse>;
   onJoinRoom: (name: string, code: string) => Promise<AckResponse>;
@@ -46,6 +47,7 @@ export function Home({
   soundOn,
   onToggleSound,
   initialCode,
+  inviteError = '',
   onPlayAI,
   onCreateRoom,
   onJoinRoom,
@@ -61,8 +63,12 @@ export function Home({
   const [code, setCode] = useState(initialCode);
   const [roomAiLevel, setRoomAiLevel] = useState<AiLevel>(2);
   const [pending, setPending] = useState<'create' | 'join' | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(inviteError);
   const onlineCardRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (inviteError) setError(inviteError);
+  }, [inviteError]);
 
   useEffect(() => {
     if (!initialCode) return;

@@ -176,10 +176,12 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
         {pieces.map((piece) => {
           const displayRow = orientation === 'w' ? piece.row : 7 - piece.row;
           const displayCol = orientation === 'w' ? piece.col : 7 - piece.col;
+          const isSelected = selected === piece.square;
+          const isLanded = lastMove?.to === piece.square;
           return (
             <span
               key={piece.id}
-              className={`piece piece-${piece.color} piece-type-${piece.type} ${checkSquare === piece.square ? 'is-checked' : ''}`}
+              className={`piece piece-${piece.color} piece-type-${piece.type} ${isSelected ? 'is-selected' : ''} ${isLanded ? 'is-landed' : ''} ${checkSquare === piece.square ? 'is-checked' : ''}`}
               style={{ transform: `translate(${displayCol * 100}%, ${displayRow * 100}%)` }}
             >
               <span className="piece-glyph">{GLYPHS[piece.type]}</span>

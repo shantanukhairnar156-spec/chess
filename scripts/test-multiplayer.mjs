@@ -91,6 +91,14 @@ const blackMove = await emit(b, 'room:move', { roomId: created.roomId, from: 'e7
 check('Black move e7-e5 is accepted', blackMove.ok, blackMove.error);
 await waitFor('white sees e7-e5', () => lastA?.lastMove?.to === 'e5' && lastA?.moves?.length === 2);
 
+let chatFromA = null;
+b.on('room:chat', (msg) => {
+  chatFromA = msg;
+});
+const chatAck = await emit(a, 'room:chat', { text: 'Good luck! 👋🔥' });
+check('player can send chat and emoji', chatAck.ok && chatAck.message?.text === 'Good luck! 👋🔥', chatAck.error);
+await waitFor('opponent receives chat message', () => chatFromA?.text === 'Good luck! 👋🔥' && chatFromA?.color === 'w');
+
 const offer = await emit(a, 'room:draw-offer', {});
 check('White can offer a draw', offer.ok, offer.error);
 await waitFor('black sees draw offer', () => lastB?.drawOffer === 'w');

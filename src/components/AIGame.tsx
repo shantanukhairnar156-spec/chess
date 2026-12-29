@@ -7,6 +7,7 @@ import { Board } from './Board';
 import { EvalBar } from './EvalBar';
 import { GlassScene } from './GlassScene';
 import { Logo } from './Logo';
+import { Modal } from './Modal';
 import { PlayerBar } from './PlayerBar';
 import { PromotionModal } from './PromotionModal';
 import { ResultOverlay } from './ResultOverlay';
@@ -24,11 +25,15 @@ interface AIGameProps {
   onToggleSound: () => void;
   onExit: () => void;
   initialLevel?: AiLevel;
+  askDifficulty?: boolean;
 }
 
-export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit, initialLevel = 2 }: AIGameProps) {
+export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit, initialLevel = 2, askDifficulty = false }: AIGameProps) {
   const play = useSound(soundOn);
   const game = useAIGame(play, initialLevel);
+  const [setupOpen, setSetupOpen] = useState(askDifficulty);
+  const [pendingLevel, setPendingLevel] = useState<AiLevel>(initialLevel);
+  const [pendingColor, setPendingColor] = useState<Color>('w');
   const [overlayOpen, setOverlayOpen] = useState(false);
   const movesScrollRef = useRef<HTMLDivElement>(null);
 
@@ -268,6 +273,71 @@ export function AIGame({ theme, onChangeTheme, soundOn, onToggleSound, onExit, i
       </main>
 
       <PromotionModal open={Boolean(promotion)} color={playerColor} onPick={game.completePromotion} onCancel={game.cancelPromotion} />
+      <Modal
+        open={setupOpen}
+        onClose={() => setSetupOpen(false)}
+        className="setup-modal"
+        labelledBy="setup-title"
+        showClose
+      >
+        <span className="panel-kicker">Engine duel</span>
+        <h2 id="setup-title">Choose difficulty</h2>
+        <p className="modal-copy">Pick how hard the engine plays and your starting color.</p>
+        <div className="level-grid setup-level-grid" role="group" aria-label="Choose difficulty">
+          {AI_LEVELS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`level-option ${item.id === pendingLevel ? 'is-active' : ''}`}
+              onClick={() => {
+                setPendingLevel(item.id);
+                play('select');
+              }}
+              aria-pressed={item.id === pendingLevel}
+            >
+              <span className="level-option-bars" aria-hidden="true">
+                {[1, 2, 3, 4].map((bar) => (
+                  <i key={bar} className={bar <= item.id ? 'is-on' : ''} />
+                ))}
+              </span>
+              <strong>{item.name}</strong>
+              <small>{item.rating}</small>
+            </button>
+          ))}
+        </div>
+        <div className="side-toggle setup-side-toggle" role="group" aria-label="Choose your color">
+          {(['w', 'b'] as Color[]).map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`side-toggle-btn ${pendingColor === c ? 'is-active' : ''}`}
+              onClick={() => setPendingColor(c)}
+              aria-pressed={pendingColor === c}
+            >
+              <span className={`side-swatch is-${c}`} aria-hidden="true" />
+              {c === 'w' ? 'White' : 'Black'}
+            </button>
+          ))}
+        </div>
+        <div className="result-actions">
+          <button
+            type="button"
+            className="btn btn-solid"
+            onClick={() => {
+              game.setLevel(pendingLevel);
+              setSetupOpen(false);
+              if (pendingColor !== playerColor || moves.length > 0) {
+                game.newGame(pendingColor);
+              }
+            }}
+          >
+            Start match
+          </button>
+          <button type="button" className="btn btn-quiet" onClick={onExit}>
+            Lobby
+          </button>
+        </div>
+      </Modal>
       {status === 'finished' && result && (
         <ResultOverlay
           open={overlayOpen}

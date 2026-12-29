@@ -26,6 +26,14 @@ export interface PlayerInfo {
 
 export type RoomStatus = 'waiting' | 'playing' | 'finished';
 
+export interface ChatMessage {
+  id: string;
+  sender: string;
+  color: Color;
+  text: string;
+  timestamp: number;
+}
+
 export interface RoomState {
   roomId: string;
   fen: string;
@@ -39,6 +47,7 @@ export interface RoomState {
   clocks: { w: number; b: number };
   drawOffer: Color | null;
   rematchVotes: Color[];
+  messages?: ChatMessage[];
 }
 
 export interface OnlineSession {

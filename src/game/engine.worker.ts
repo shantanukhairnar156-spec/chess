@@ -6,28 +6,70 @@ interface SearchConfig {
   maxDepth: number;
   timeMs: number;
   noise: number;
+  useBook: boolean;
 }
 
 const CONFIG: Record<AiLevel, SearchConfig> = {
-  1: { maxDepth: 1, timeMs: 350, noise: 150 },
-  2: { maxDepth: 2, timeMs: 700, noise: 35 },
-  3: { maxDepth: 3, timeMs: 1500, noise: 8 },
-  4: { maxDepth: 4, timeMs: 2600, noise: 0 },
+  1: { maxDepth: 2, timeMs: 320, noise: 85, useBook: false },
+  2: { maxDepth: 3, timeMs: 800, noise: 18, useBook: true },
+  3: { maxDepth: 4, timeMs: 1600, noise: 0, useBook: true },
+  4: { maxDepth: 6, timeMs: 2800, noise: 0, useBook: true },
 };
+
+// Lightweight opening book (FEN first 4 fields -> strong replies)
+const OPENING_BOOK: Record<string, string[]> = {
+  'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -': ['e2e4', 'd2d4', 'c2c4', 'g1f3'],
+  'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -': ['e7e5', 'c7c5', 'e7e6', 'c7c6'],
+  'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -': ['d7d5', 'g8f6', 'e7e6'],
+  'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -': ['g1f3', 'f1c4'],
+  'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -': ['b8c6', 'g8f6'],
+  'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -': ['f1b5', 'f1c4', 'd2d4'],
+  'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -': ['g1f3', 'b1c3'],
+  'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -': ['c2c4', 'g1f3'],
+};
+
+const EXACT = 0;
+const LOWER = 1;
+const UPPER = 2;
+
+interface TTEntry {
+  depth: number;
+  score: number;
+  flag: number;
+  bestLan?: string;
+}
+
+const tt = new Map<string, TTEntry>();
+const killers: Array<[string | undefined, string | undefined]> = Array.from({ length: 32 }, () => [undefined, undefined]);
 
 let nodes = 0;
 let deadline = 0;
 let aborted = false;
+
+function ttKey(game: Chess): string {
+  return game.fen().split(' ').slice(0, 4).join(' ');
+}
 
 function outOfTime(): boolean {
   if ((nodes & 511) === 0 && performance.now() > deadline) aborted = true;
   return aborted;
 }
 
-function sortMoves(moves: Move[]): Move[] {
-  return moves.sort(
-    (a, b) => orderScore(b as unknown as OrderableMove) - orderScore(a as unknown as OrderableMove),
-  );
+function sortMoves(moves: Move[], ttBestLan?: string, ply = 0): Move[] {
+  const [k1, k2] = killers[ply] ?? [];
+  return moves.sort((a, b) => {
+    const aLan = a.from + a.to + (a.promotion ?? '');
+    const bLan = b.from + b.to + (b.promotion ?? '');
+    if (aLan === ttBestLan) return -1;
+    if (bLan === ttBestLan) return 1;
+    let as = orderScore(a as unknown as OrderableMove);
+    let bs = orderScore(b as unknown as OrderableMove);
+    if (aLan === k1) as += 900;
+    else if (aLan === k2) as += 700;
+    if (bLan === k1) bs += 900;
+    else if (bLan === k2) bs += 700;
+    return bs - as;
+  });
 }
 
 function quiesce(game: Chess, alpha: number, beta: number, depthLeft: number): number {
@@ -57,23 +99,55 @@ function negamax(game: Chess, depth: number, alpha: number, beta: number, ply: n
   nodes += 1;
   if (outOfTime()) return 0;
 
-  if (depth <= 0) return quiesce(game, alpha, beta, 3);
-
-  const moves = game.moves({ verbose: true }) as Move[];
-  if (moves.length === 0) return game.isCheck() ? -(MATE_SCORE - ply) : 0;
   if (game.isInsufficientMaterial() || game.isThreefoldRepetition()) return 0;
 
-  sortMoves(moves);
+  const key = ttKey(game);
+  const origAlpha = alpha;
+  const cached = tt.get(key);
+  if (cached && cached.depth >= depth) {
+    if (cached.flag === EXACT) return cached.score;
+    if (cached.flag === LOWER && cached.score > alpha) alpha = cached.score;
+    else if (cached.flag === UPPER && cached.score < beta) beta = cached.score;
+    if (alpha >= beta) return cached.score;
+  }
+
+  const inCheck = game.isCheck();
+  const effectiveDepth = inCheck && ply < 10 ? depth + 1 : depth;
+
+  if (effectiveDepth <= 0) return quiesce(game, alpha, beta, 5);
+
+  const moves = game.moves({ verbose: true }) as Move[];
+  if (moves.length === 0) return inCheck ? -(MATE_SCORE - ply) : 0;
+
+  sortMoves(moves, cached?.bestLan, ply);
   let best = -Infinity;
+  let bestLan: string | undefined;
+
   for (const move of moves) {
     game.move(move);
-    const score = -negamax(game, depth - 1, -beta, -alpha, ply + 1);
+    const score = -negamax(game, effectiveDepth - 1, -beta, -alpha, ply + 1);
     game.undo();
     if (aborted) return 0;
-    if (score > best) best = score;
+    if (score > best) {
+      best = score;
+      bestLan = move.from + move.to + (move.promotion ?? '');
+    }
     if (score > alpha) alpha = score;
-    if (alpha >= beta) break;
+    if (alpha >= beta) {
+      if (!move.captured && ply < killers.length) {
+        const lan = move.from + move.to + (move.promotion ?? '');
+        if (killers[ply][0] !== lan) {
+          killers[ply][1] = killers[ply][0];
+          killers[ply][0] = lan;
+        }
+      }
+      break;
+    }
   }
+
+  if (tt.size > 60_000) tt.clear();
+  const flag = best <= origAlpha ? UPPER : best >= beta ? LOWER : EXACT;
+  tt.set(key, { depth: effectiveDepth, score: best, flag, bestLan });
   return best;
 }
 
@@ -88,7 +162,23 @@ function findBestMove(fen: string, level: AiLevel) {
   const rootMoves = game.moves({ verbose: true }) as Move[];
   if (rootMoves.length === 0) return null;
 
-  sortMoves(rootMoves);
+  if (config.useBook) {
+    const bookList = OPENING_BOOK[ttKey(game)];
+    if (bookList && bookList.length > 0) {
+      const candidate = bookList[Math.floor(Math.random() * bookList.length)];
+      const match = rootMoves.find((m) => m.from + m.to + (m.promotion ?? '') === candidate);
+      if (match) {
+        return {
+          move: { from: match.from, to: match.to, promotion: match.promotion },
+          score: 0,
+          depth: 0,
+          nodes: 1,
+        };
+      }
+    }
+  }
+
+  sortMoves(rootMoves, tt.get(ttKey(game))?.bestLan, 0);
   nodes = 0;
   aborted = false;
   deadline = performance.now() + config.timeMs;
@@ -127,7 +217,6 @@ function findBestMove(fen: string, level: AiLevel) {
 
   const bestScore = completed[0].score;
   const pool = completed.filter((item) => item.score >= bestScore - config.noise);
-  // Higher noise = weaker opponent. Pick randomly from the near-best pool.
   const pick = pool[Math.floor(Math.random() * pool.length)];
   const move = pick.move;
 

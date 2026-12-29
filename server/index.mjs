@@ -77,6 +77,7 @@ function baseState(room, color) {
     clocks: currentClocks(room),
     drawOffer: room.drawOffer,
     rematchVotes: Array.from(room.rematchVotes),
+    messages: room.messages ?? [],
   };
 }
 
@@ -184,6 +185,7 @@ io.on('connection', (socket) => {
       activeSince: null,
       drawOffer: null,
       rematchVotes: new Set(),
+      messages: [],
       createdAt: Date.now(),
       lastActivity: Date.now(),
     };
@@ -415,6 +417,36 @@ io.on('connection', (socket) => {
 
     respond({ ok: true });
     broadcastState(room);
+  });
+
+  socket.on('room:chat', (payload = {}, ack) => {
+    const respond = typeof ack === 'function' ? ack : () => {};
+    const room = rooms.get(socket.data?.roomId);
+    const color = socket.data?.color;
+    if (!room || !color) {
+      respond({ ok: false, error: 'You are not seated at a table.' });
+      return;
+    }
+    const text = String(payload?.text ?? '')
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .trim()
+      .slice(0, 240);
+    if (!text) {
+      respond({ ok: false, error: 'Message cannot be empty.' });
+      return;
+    }
+    const msg = {
+      id: randomUUID(),
+      sender: room.players[color]?.name ?? (color === 'w' ? 'White' : 'Black'),
+      color,
+      text,
+      timestamp: Date.now(),
+    };
+    room.messages.push(msg);
+    if (room.messages.length > 100) room.messages.shift();
+    room.lastActivity = Date.now();
+    respond({ ok: true, message: msg });
+    io.to(room.id).emit('room:chat', msg);
   });
 
   socket.on('room:leave', (_payload, ack) => {

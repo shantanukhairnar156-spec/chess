@@ -10,7 +10,9 @@ import {
   Link2,
   LoaderCircle,
   LogOut,
+  MessageSquare,
   RotateCcw,
+  Send,
   ShieldCheck,
   Users,
   WifiOff,
@@ -38,7 +40,7 @@ import {
   resultHeadline,
 } from '../game/helpers';
 import { AI_LEVELS, type AiLevel } from '../game/aiLevels';
-import type { Color, OnlineSession, RoomState, SimpleAck, ThemeId, WorldTheme } from '../game/types';
+import type { ChatMessage, Color, OnlineSession, RoomState, SimpleAck, ThemeId, WorldTheme } from '../game/types';
 
 interface OnlineGameProps {
   session: OnlineSession;
@@ -80,6 +82,11 @@ export function OnlineGame({
   const [confirmResign, setConfirmResign] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [aiLevel, setAiLevel] = useState<AiLevel>(2);
+  const [aiAutopilot, setAiAutopilot] = useState(false);
+  const [chatText, setChatText] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>(() => initialState?.messages ?? []);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const aiWorkerRef = useRef<Worker | null>(null);
   const lastMoveCount = useRef(initialState?.moves.length ?? 0);
   const previousStatus = useRef(initialState?.status ?? null);
   const movesScrollRef = useRef<HTMLDivElement>(null);
@@ -100,6 +107,7 @@ export function OnlineGame({
     const commitState = (state: RoomState) => {
       roomRef.current = state;
       setRoom(state);
+      if (state.messages) setMessages(state.messages);
       setMovePending(false);
       setSelected(null);
       setTargets([]);
@@ -148,8 +156,14 @@ export function OnlineGame({
       setConnected(false);
     };
 
+    const handleChat = (msg: ChatMessage) => {
+      if (!active) return;
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    };
+
     socket.on('room:state', handleState);
     socket.on('room:clock', handleClock);
+    socket.on('room:chat', handleChat);
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
 
@@ -161,6 +175,7 @@ export function OnlineGame({
       active = false;
       socket.off('room:state', handleState);
       socket.off('room:clock', handleClock);
+      socket.off('room:chat', handleChat);
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
     };
@@ -196,6 +211,20 @@ export function OnlineGame({
     if (el) el.scrollTop = el.scrollHeight;
   }, [room?.moves.length]);
 
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length]);
+
+  useEffect(() => {
+    const w = new Worker(new URL('../game/engine.worker.ts', import.meta.url), { type: 'module' });
+    aiWorkerRef.current = w;
+    return () => {
+      w.terminate();
+      aiWorkerRef.current = null;
+    };
+  }, []);
+
   const fen = room?.fen ?? START_FEN;
   const yourColor: Color = room?.yourColor ?? 'w';
   const opponentColor = otherColor(yourColor);
@@ -209,6 +238,36 @@ export function OnlineGame({
   const playing = room?.status === 'playing';
   const finished = room?.status === 'finished';
   const yourTurn = Boolean(room && playing && turn === yourColor && connected && !movePending && !promotion);
+
+  // AI Autopilot: when enabled in multiplayer, let the engine play on your turn.
+  useEffect(() => {
+    if (!aiAutopilot || !yourTurn || !room) return;
+    const worker = aiWorkerRef.current;
+    if (!worker) return;
+    let cancelled = false;
+    const snapshotFen = room.fen;
+    const reqId = Date.now();
+    const timer = window.setTimeout(() => {
+      worker.onmessage = (event: MessageEvent<{ id: number; move?: { from: string; to: string; promotion?: string } }>) => {
+        if (cancelled || event.data?.id !== reqId) return;
+        const m = event.data?.move;
+        if (m) {
+          socket.emit(
+            'room:move',
+            { roomId: room.roomId, from: m.from, to: m.to, promotion: m.promotion },
+            (resp: SimpleAck) => {
+              if (!resp?.ok) notify(resp?.error ?? 'AI move rejected.');
+            },
+          );
+        }
+      };
+      worker.postMessage({ id: reqId, fen: snapshotFen, level: aiLevel });
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [aiAutopilot, yourTurn, room, aiLevel]);
   const drawOffer = room?.drawOffer ?? null;
   const opponentOffersDraw = drawOffer === opponentColor;
   const youOfferedDraw = drawOffer === yourColor;
@@ -324,6 +383,14 @@ export function OnlineGame({
   const requestExit = () => {
     if (playing) setConfirmLeave(true);
     else onExit();
+  };
+
+  const sendChat = (text: string) => {
+    const clean = text.trim();
+    if (!clean || !room || !connected) return;
+    socket.emit('room:chat', { text: clean }, (resp: SimpleAck) => {
+      if (!resp?.ok) notify(resp?.error ?? 'Could not send message.');
+    });
   };
 
   const capturedByYou = yourColor === 'w' ? material.capturedByWhite : material.capturedByBlack;
@@ -544,6 +611,17 @@ export function OnlineGame({
                     <div className="game-controls">
                       <button
                         type="button"
+                        className={`btn btn-small ${aiAutopilot ? 'btn-solid' : 'btn-quiet'}`}
+                        onClick={() => {
+                          setAiAutopilot((v) => !v);
+                          play('select');
+                        }}
+                        aria-pressed={aiAutopilot}
+                      >
+                        <Bot size={15} /> {aiAutopilot ? 'AI Playing: ON' : 'AI Autopilot'}
+                      </button>
+                      <button
+                        type="button"
                         className="btn btn-quiet btn-small"
                         onClick={offerDraw}
                         disabled={Boolean(drawOffer) || movePending || !connected}
@@ -558,6 +636,25 @@ export function OnlineGame({
                       >
                         <Flag size={14} /> Resign
                       </button>
+                    </div>
+                  )}
+
+                  {playing && aiAutopilot && (
+                    <div className="room-ai-box autopilot-levels">
+                      <div className="room-ai-levels" role="group" aria-label="Autopilot AI difficulty">
+                        {AI_LEVELS.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`room-ai-chip ${aiLevel === item.id ? 'is-active' : ''}`}
+                            onClick={() => setAiLevel(item.id)}
+                            aria-pressed={aiLevel === item.id}
+                          >
+                            <strong>{item.name}</strong>
+                            <small>{item.rating}</small>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 
@@ -596,6 +693,63 @@ export function OnlineGame({
                     </button>
                   </div>
                   <p className="side-hint">This code is private. Once both seats are filled, nobody else can join the table.</p>
+                </section>
+
+                <section {...GLASS} className="panel glass-pane chat-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <span className="panel-kicker">Table chat</span>
+                      <h3>Messages</h3>
+                    </div>
+                    <span className="move-count"><MessageSquare size={12} /> {messages.length}</span>
+                  </div>
+                  <div className="chat-scroll" ref={chatScrollRef}>
+                    {messages.length === 0 ? (
+                      <p className="chat-empty">Say hello or react with an emoji.</p>
+                    ) : (
+                      messages.map((m) => (
+                        <div key={m.id} className={`chat-msg ${m.color === yourColor ? 'is-self' : ''}`}>
+                          <span className="chat-sender">{m.sender}</span>
+                          <span className="chat-text">{m.text}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div className="emoji-bar" role="group" aria-label="Quick emoji">
+                    {['👋', '👏', '🔥', '😮', '😂', '🤝', '♟️', '👑'].map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="emoji-btn"
+                        onClick={() => sendChat(emoji)}
+                        disabled={!connected}
+                        aria-label={`Send ${emoji}`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                  <form
+                    className="chat-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!chatText.trim()) return;
+                      sendChat(chatText);
+                      setChatText('');
+                    }}
+                  >
+                    <input
+                      className="text-input chat-input"
+                      value={chatText}
+                      onChange={(e) => setChatText(e.target.value.slice(0, 240))}
+                      placeholder="Message opponent…"
+                      maxLength={240}
+                      disabled={!connected}
+                    />
+                    <button type="submit" className="icon-button chat-send" disabled={!connected || !chatText.trim()} aria-label="Send message">
+                      <Send size={15} />
+                    </button>
+                  </form>
                 </section>
 
                 <section {...GLASS} className="panel glass-pane moves-panel">
