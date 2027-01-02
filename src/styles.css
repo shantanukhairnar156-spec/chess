@@ -1570,8 +1570,16 @@ p {
 .promotion-glyph.piece-w,
 .captured-piece.is-w {
   color: var(--glyph-light);
-  -webkit-text-stroke: 0.045em var(--glyph-light-edge);
-  text-shadow: 0 0.05em 0.07em rgba(0, 0, 0, 0.42);
+  text-shadow:
+    0.024em 0 0 var(--glyph-light-edge),
+    -0.024em 0 0 var(--glyph-light-edge),
+    0 0.024em 0 var(--glyph-light-edge),
+    0 -0.024em 0 var(--glyph-light-edge),
+    0.018em 0.018em 0 var(--glyph-light-edge),
+    -0.018em 0.018em 0 var(--glyph-light-edge),
+    0.018em -0.018em 0 var(--glyph-light-edge),
+    -0.018em -0.018em 0 var(--glyph-light-edge),
+    0 0.05em 0.07em rgba(0, 0, 0, 0.42);
 }
 
 .piece-b,
@@ -1579,8 +1587,16 @@ p {
 .promotion-glyph.piece-b,
 .captured-piece.is-b {
   color: var(--glyph-dark);
-  -webkit-text-stroke: 0.035em var(--glyph-dark-edge);
-  text-shadow: 0 0.05em 0.08em rgba(0, 0, 0, 0.4);
+  text-shadow:
+    0.02em 0 0 var(--glyph-dark-edge),
+    -0.02em 0 0 var(--glyph-dark-edge),
+    0 0.02em 0 var(--glyph-dark-edge),
+    0 -0.02em 0 var(--glyph-dark-edge),
+    0.014em 0.014em 0 var(--glyph-dark-edge),
+    -0.014em 0.014em 0 var(--glyph-dark-edge),
+    0.014em -0.014em 0 var(--glyph-dark-edge),
+    -0.014em -0.014em 0 var(--glyph-dark-edge),
+    0 0.05em 0.08em rgba(0, 0, 0, 0.4);
 }
 
 /* How it works ------------------------------------------------------ */
@@ -2283,7 +2299,6 @@ p {
   width: 12.5%;
   height: 12.5%;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  backface-visibility: hidden;
 }
 
 .piece.is-selected {
@@ -2305,7 +2320,6 @@ p {
   font-family: var(--font-glyph);
   font-size: 9.3cqw;
   line-height: 1;
-  paint-order: stroke fill;
   pointer-events: none;
   transform: translateY(-2%);
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
