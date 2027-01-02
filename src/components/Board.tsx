@@ -48,14 +48,8 @@ interface PieceIds {
   bySquare: Map<string, number>;
 }
 
-const PIECE_MOTION: Record<string, { duration: number; landDuration: number; ease: string }> = {
-  p: { duration: 195, landDuration: 165, ease: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-  n: { duration: 235, landDuration: 175, ease: 'cubic-bezier(0.25, 0.9, 0.32, 1)' },
-  b: { duration: 215, landDuration: 155, ease: 'cubic-bezier(0.2, 0.95, 0.32, 1)' },
-  r: { duration: 225, landDuration: 180, ease: 'cubic-bezier(0.2, 0.9, 0.28, 1)' },
-  q: { duration: 220, landDuration: 160, ease: 'cubic-bezier(0.18, 0.96, 0.3, 1)' },
-  k: { duration: 215, landDuration: 165, ease: 'cubic-bezier(0.22, 0.92, 0.34, 1)' },
-};
+const PIECE_MOTION_MS = 150;
+const PIECE_EASE = 'cubic-bezier(0.2, 0.85, 0.25, 1)';
 
 function squareName(row: number, col: number): string {
   return `${FILES[col]}${8 - row}`;
@@ -177,35 +171,18 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
 
     if (!reduce && movedTargets.length > 0) {
       for (const entry of movedTargets) {
-        const motion = PIECE_MOTION[entry.type] ?? PIECE_MOTION.q;
         moveSeqRef.current += 1;
         const seq = moveSeqRef.current;
         moveSeqById.current.set(entry.id, seq);
 
-        let arcX = 0;
-        let arcY = 0;
-        if (entry.type === 'n') {
-          const fromPos = squareCoords(entry.from);
-          const toPos = squareCoords(entry.to);
-          const dRow = orientation === 'w' ? toPos.row - fromPos.row : fromPos.row - toPos.row;
-          const dCol = orientation === 'w' ? toPos.col - fromPos.col : fromPos.col - toPos.col;
-          const len = Math.hypot(dCol, dRow) || 1;
-          // Perpendicular curve biased slightly upward so the knight's leap reads clearly.
-          const perpX = -dRow / len;
-          const perpY = dCol / len;
-          const sign = perpY <= 0 ? 1 : -1;
-          arcX = Math.round(perpX * sign * 18);
-          arcY = Math.round(perpY * sign * 18);
-        }
-
         movedMap.set(entry.id, {
           seq,
-          duration: motion.duration,
-          ease: motion.ease,
-          arcX,
-          arcY,
+          duration: PIECE_MOTION_MS,
+          ease: PIECE_EASE,
+          arcX: 0,
+          arcY: 0,
         });
-        maxTotalMs = Math.max(maxTotalMs, motion.duration + motion.landDuration + 40);
+        maxTotalMs = Math.max(maxTotalMs, PIECE_MOTION_MS + 30);
       }
     }
 
