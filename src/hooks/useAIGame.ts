@@ -148,7 +148,7 @@ export function useAIGame(play: (kind: SoundKind) => void, initialLevel: AiLevel
         }
       };
       worker.postMessage({ id, fen: snapshotFen, level });
-    }, 90);
+    }, 165);
 
     return () => {
       cancelled = true;
