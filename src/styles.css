@@ -4050,8 +4050,14 @@ p {
 
 .game-scene {
   width: 100%;
-  min-height: 100svh;
+  height: 100svh;
+  overflow-y: auto;
+  overflow-x: hidden;
   color: #fff;
+  background:
+    radial-gradient(ellipse 75% 60% at 22% 18%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 68%),
+    radial-gradient(ellipse 70% 60% at 80% 78%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%),
+    #060710;
 }
 
 .game-page {
