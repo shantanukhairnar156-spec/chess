@@ -2120,6 +2120,7 @@ p {
   min-width: 0;
   aspect-ratio: 1;
   overflow: hidden;
+  contain: layout style paint;
   border-radius: 18px;
   background: var(--board-frame);
   box-shadow: 0 34px 64px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent),
@@ -2281,12 +2282,8 @@ p {
   justify-content: center;
   width: 12.5%;
   height: 12.5%;
-  transition: transform 150ms cubic-bezier(0.2, 0.85, 0.25, 1);
-  will-change: transform;
-}
-
-.piece.is-hovered {
-  z-index: 8;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  backface-visibility: hidden;
 }
 
 .piece.is-selected {
@@ -2303,14 +2300,6 @@ p {
   pointer-events: none;
 }
 
-.piece-arc {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-
 .piece-glyph {
   display: block;
   font-family: var(--font-glyph);
@@ -2319,37 +2308,23 @@ p {
   paint-order: stroke fill;
   pointer-events: none;
   transform: translateY(-2%);
-  transform-origin: 50% 82%;
-  transition: transform 0.14s cubic-bezier(0.2, 0.85, 0.25, 1), filter 0.14s ease;
-  will-change: transform, opacity;
-}
-
-.piece.is-hovered .piece-glyph {
-  transform: translateY(-4%) scale(1.03);
-  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.34));
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .piece.is-selected .piece-glyph {
   transform: translateY(-8%) scale(1.08);
-  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.48));
 }
 
 .piece.is-retiring .piece-glyph {
-  animation: piece-capture 120ms ease-out forwards;
-}
-
-.capture-impact {
-  display: none;
+  animation: piece-capture 110ms ease-out forwards;
 }
 
 @keyframes piece-capture {
-  0% {
+  from {
     opacity: 1;
-    transform: translateY(-2%) scale(1);
   }
-  100% {
+  to {
     opacity: 0;
-    transform: translateY(-2%) scale(0.85);
   }
 }
 

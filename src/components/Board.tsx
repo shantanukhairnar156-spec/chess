@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { Color, LastMove } from '../game/types';
 import { FILES, GLYPHS, PIECE_NAMES } from '../game/helpers';
@@ -27,29 +27,12 @@ interface RetiringPiece extends BoardPiece {
   retireKey: string;
 }
 
-interface CaptureImpact {
-  key: string;
-  row: number;
-  col: number;
-}
-
-interface MoveMotion {
-  seq: number;
-  duration: number;
-  ease: string;
-  arcX: number;
-  arcY: number;
-}
-
 type PieceLookup = Map<string, { type: string; color: Color }>;
 
 interface PieceIds {
   next: number;
   bySquare: Map<string, number>;
 }
-
-const PIECE_MOTION_MS = 150;
-const PIECE_EASE = 'cubic-bezier(0.2, 0.85, 0.25, 1)';
 
 function squareName(row: number, col: number): string {
   return `${FILES[col]}${8 - row}`;
@@ -72,13 +55,9 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
   const previousFen = useRef(fen);
   const previousBoard = useRef<PieceLookup | null>(null);
   const previousOrientation = useRef(orientation);
-  const moveSeqRef = useRef(0);
-  const moveSeqById = useRef<Map<number, number>>(new Map());
+  const retireSeqRef = useRef(0);
 
-  const [hoveredSquare, setHoveredSquare] = useState<string | null>(null);
-  const [activeMoves, setActiveMoves] = useState<Map<number, MoveMotion>>(() => new Map());
   const [retiringPieces, setRetiringPieces] = useState<RetiringPiece[]>([]);
-  const [captureImpacts, setCaptureImpacts] = useState<CaptureImpact[]>([]);
   const [instantFlip, setInstantFlip] = useState(false);
 
   const boardMap = useMemo(() => {
@@ -91,12 +70,19 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
     return map;
   }, [board]);
 
-  const pendingTransition = useRef<{
-    moved: Map<number, MoveMotion>;
-    maxTotalMs: number;
-    retired: RetiringPiece[];
-    impacts: CaptureImpact[];
-  } | null>(null);
+  const pendingRetired = useRef<RetiringPiece[]>([]);
+  let castlingRookTo: string | null = null;
+
+  if (lastMove) {
+    const arriving = boardMap.get(lastMove.to);
+    if (arriving?.type === 'k') {
+      const fromFile = FILES.indexOf(lastMove.from[0]);
+      const toFile = FILES.indexOf(lastMove.to[0]);
+      if (Math.abs(toFile - fromFile) === 2) {
+        castlingRookTo = `${toFile > fromFile ? 'f' : 'd'}${lastMove.from[1]}`;
+      }
+    }
+  }
 
   if (previousFen.current !== fen) {
     const oldBoard = previousBoard.current;
@@ -104,7 +90,6 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
     const nextIds = new Map<string, number>();
     let nextId = idRef.current.next;
     const handled = new Set<string>();
-    const movedTargets: Array<{ id: number; type: string; from: string; to: string }> = [];
 
     if (oldBoard && lastMove) {
       // The piece that arrived keeps the identity of the piece that left.
@@ -113,7 +98,6 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
       if (movedId != null && arriving) {
         nextIds.set(lastMove.to, movedId);
         handled.add(lastMove.to);
-        movedTargets.push({ id: movedId, type: arriving.type, from: lastMove.from, to: lastMove.to });
       }
 
       // Carry the rook's identity through castling so both pieces glide.
@@ -128,7 +112,6 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
           if (rookId != null && boardMap.has(rookTo)) {
             nextIds.set(rookTo, rookId);
             handled.add(rookTo);
-            movedTargets.push({ id: rookId, type: 'r', from: rookFrom, to: rookTo });
           }
         }
       }
@@ -153,7 +136,7 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
       nextId += 1;
     }
 
-    // Detect captured pieces (present in oldIds, absent from nextIds) for fade-out + impact.
+    // Detect captured pieces (present in oldIds, absent from nextIds) for clean fade-out.
     const nextIdSet = new Set(nextIds.values());
     const missingPieces: Array<{ id: number; square: string; type: string; color: Color }> = [];
     if (oldBoard) {
@@ -165,32 +148,9 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
       }
     }
 
-    const reduce = prefersReducedMotion();
-    const movedMap = new Map<number, MoveMotion>();
-    let maxTotalMs = 0;
-
-    if (!reduce && movedTargets.length > 0) {
-      for (const entry of movedTargets) {
-        moveSeqRef.current += 1;
-        const seq = moveSeqRef.current;
-        moveSeqById.current.set(entry.id, seq);
-
-        movedMap.set(entry.id, {
-          seq,
-          duration: PIECE_MOTION_MS,
-          ease: PIECE_EASE,
-          arcX: 0,
-          arcY: 0,
-        });
-        maxTotalMs = Math.max(maxTotalMs, PIECE_MOTION_MS + 30);
-      }
-    }
-
     const retired: RetiringPiece[] = [];
-    const impacts: CaptureImpact[] = [];
-    // Only animate captures for single-move transitions (skip full-board resets / multi-piece jumps).
-    if (!reduce && lastMove && missingPieces.length > 0 && missingPieces.length <= 2) {
-      const batchId = ++moveSeqRef.current;
+    if (!prefersReducedMotion() && lastMove && missingPieces.length > 0 && missingPieces.length <= 2) {
+      const batchId = ++retireSeqRef.current;
       for (const mp of missingPieces) {
         const pos = squareCoords(mp.square);
         retired.push({
@@ -202,21 +162,10 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
           col: pos.col,
           retireKey: `retire-${batchId}-${mp.id}`,
         });
-        impacts.push({
-          key: `impact-${batchId}-${mp.id}`,
-          row: pos.row,
-          col: pos.col,
-        });
       }
     }
 
-    pendingTransition.current = {
-      moved: movedMap,
-      maxTotalMs,
-      retired,
-      impacts,
-    };
-
+    pendingRetired.current = retired;
     idRef.current = { next: nextId, bySquare: nextIds };
     previousBoard.current = boardMap;
     previousFen.current = fen;
@@ -233,44 +182,18 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
   }
 
   useEffect(() => {
-    const transition = pendingTransition.current;
-    if (!transition) return;
-    pendingTransition.current = null;
+    const retired = pendingRetired.current;
+    if (retired.length === 0) return;
+    pendingRetired.current = [];
 
-    setActiveMoves(transition.moved);
+    const retiredKeys = new Set(retired.map((r) => r.retireKey));
+    setRetiringPieces((prev) => [...prev, ...retired]);
 
-    if (transition.retired.length > 0) {
-      const retiredKeys = new Set(transition.retired.map((r) => r.retireKey));
-      const impactKeys = new Set(transition.impacts.map((i) => i.key));
-      setRetiringPieces((prev) => [...prev, ...transition.retired]);
-      setCaptureImpacts((prev) => [...prev, ...transition.impacts]);
+    const timer = window.setTimeout(() => {
+      setRetiringPieces((prev) => prev.filter((r) => !retiredKeys.has(r.retireKey)));
+    }, 130);
 
-      const retireTimer = window.setTimeout(() => {
-        setRetiringPieces((prev) => prev.filter((r) => !retiredKeys.has(r.retireKey)));
-        setCaptureImpacts((prev) => prev.filter((i) => !impactKeys.has(i.key)));
-      }, 300);
-
-      if (transition.moved.size === 0) {
-        return () => window.clearTimeout(retireTimer);
-      }
-
-      const moveTimer = window.setTimeout(() => {
-        setActiveMoves((prev) => (prev === transition.moved ? new Map() : prev));
-      }, transition.maxTotalMs);
-
-      return () => {
-        window.clearTimeout(retireTimer);
-        window.clearTimeout(moveTimer);
-      };
-    }
-
-    if (transition.moved.size === 0) return;
-
-    const moveTimer = window.setTimeout(() => {
-      setActiveMoves((prev) => (prev === transition.moved ? new Map() : prev));
-    }, transition.maxTotalMs);
-
-    return () => window.clearTimeout(moveTimer);
+    return () => window.clearTimeout(timer);
   }, [fen]);
 
   useEffect(() => {
@@ -280,10 +203,6 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
     const raf = window.requestAnimationFrame(() => setInstantFlip(false));
     return () => window.cancelAnimationFrame(raf);
   }, [orientation]);
-
-  useEffect(() => {
-    if (!interactive) setHoveredSquare(null);
-  }, [interactive]);
 
   const pieces: BoardPiece[] = [];
   for (const [square, piece] of boardMap) {
@@ -325,12 +244,6 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
                 type="button"
                 className={classes}
                 onClick={() => onSquareClick(square)}
-                onMouseEnter={() => {
-                  if (interactive) setHoveredSquare(square);
-                }}
-                onMouseLeave={() => {
-                  setHoveredSquare((prev) => (prev === square ? null : prev));
-                }}
                 aria-label={label}
                 aria-pressed={selected === square}
                 tabIndex={interactive ? 0 : -1}
@@ -344,17 +257,6 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
         )}
       </div>
       <div className="board-pieces" aria-hidden="true">
-        {captureImpacts.map((impact) => {
-          const displayRow = orientation === 'w' ? impact.row : 7 - impact.row;
-          const displayCol = orientation === 'w' ? impact.col : 7 - impact.col;
-          return (
-            <span
-              key={impact.key}
-              className="capture-impact"
-              style={{ transform: `translate(${displayCol * 100}%, ${displayRow * 100}%)` }}
-            />
-          );
-        })}
         {retiringPieces.map((piece) => {
           const displayRow = orientation === 'w' ? piece.row : 7 - piece.row;
           const displayCol = orientation === 'w' ? piece.col : 7 - piece.col;
@@ -362,11 +264,9 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
             <span
               key={piece.retireKey}
               className={`piece piece-${piece.color} piece-type-${piece.type} is-retiring`}
-              style={{ transform: `translate(${displayCol * 100}%, ${displayRow * 100}%)` }}
+              style={{ transform: `translate3d(${displayCol * 100}%, ${displayRow * 100}%, 0)` }}
             >
-              <span className="piece-arc">
-                <span className="piece-glyph">{GLYPHS[piece.type]}</span>
-              </span>
+              <span className="piece-glyph">{GLYPHS[piece.type]}</span>
             </span>
           );
         })}
@@ -374,32 +274,17 @@ export function Board({ fen, orientation, selected, targets, lastMove, checkSqua
           const displayRow = orientation === 'w' ? piece.row : 7 - piece.row;
           const displayCol = orientation === 'w' ? piece.col : 7 - piece.col;
           const isSelected = selected === piece.square;
-          const isHovered = interactive && hoveredSquare === piece.square && !isSelected;
-          const motion = activeMoves.get(piece.id);
-          const isMoving = Boolean(motion);
-          const seq = moveSeqById.current.get(piece.id) ?? 0;
-
-          const style: CSSProperties & Record<string, string | number> = {
-            transform: `translate(${displayCol * 100}%, ${displayRow * 100}%)`,
-          };
-          if (motion) {
-            style['--move-duration'] = `${motion.duration}ms`;
-            style['--move-ease'] = motion.ease;
-            style['--arc-x'] = `${motion.arcX}%`;
-            style['--arc-y'] = `${motion.arcY}%`;
-          }
+          const isMoving = lastMove?.to === piece.square || castlingRookTo === piece.square;
 
           return (
             <span
               key={piece.id}
               className={`piece piece-${piece.color} piece-type-${piece.type} ${isSelected ? 'is-selected' : ''} ${
-                isHovered ? 'is-hovered' : ''
-              } ${isMoving ? 'is-moving' : ''} ${checkSquare === piece.square ? 'is-checked' : ''}`}
-              style={style}
+                isMoving ? 'is-moving' : ''
+              } ${checkSquare === piece.square ? 'is-checked' : ''}`}
+              style={{ transform: `translate3d(${displayCol * 100}%, ${displayRow * 100}%, 0)` }}
             >
-              <span key={seq} className="piece-arc">
-                <span className="piece-glyph">{GLYPHS[piece.type]}</span>
-              </span>
+              <span className="piece-glyph">{GLYPHS[piece.type]}</span>
             </span>
           );
         })}
